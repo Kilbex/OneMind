@@ -1,34 +1,69 @@
-# OneMind
+![OneMind — Local audio summaries for Mac](docs/media/onemind.jpg)
 
-OneMind is a SwiftUI app for Apple Silicon Macs. It turns a recording, a document, or pasted text into a short summary you can read, revise, and listen to in English or Mandarin Chinese.
+<p align="center">
+  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="#build-on-macos">Build on macOS</a> · <a href="#how-it-works">How it works</a> · <a href="LICENSE">MIT license</a>
+</p>
 
-**Development has ended.** This source release is available for study, reuse, and forks. No further updates or support are planned.
+**OneMind** turns videos, audio recordings, documents, and pasted text into narrated summaries on Apple Silicon Macs. Read the transcript, edit the script or ask for a shorter version, then generate a WAV in English or Mandarin. The models run locally after setup. No cloud API key is needed.
 
-## Try it
+**Hear a 14-second example** &nbsp; [English MP3](https://raw.githubusercontent.com/Kilbex/OneMind/main/docs/media/seed-swap-en.mp3) · [普通话 MP3](https://raw.githubusercontent.com/Kilbex/OneMind/main/docs/media/seed-swap-zh.mp3)
 
-Use an Apple Silicon Mac running macOS 14 or later with full Xcode, Git, CMake, and Python 3.11. Allow about 15 GB of free space for dependencies, models, and build products. A Mac with at least 16 GB of memory is recommended.
+> [!NOTE]
+> Development has ended. This is a source release for anyone who wants to study the app, reuse the code, or maintain a fork. No further updates or support are planned.
 
-With Xcode installed and selected, you can install the remaining tools with Homebrew using `brew install cmake python@3.11`. Run the following from the project directory.
+## From a long note to a short announcement
+
+A seed swap has moved to a new venue. The [original note](docs/seed-swap.txt) also covers greenhouse repairs, labeling seeds, and spare supplies. The organizer wants a spoken reminder that keeps the location, times, and rain plan.
+
+![OneMind’s Summary tab with the edited announcement on the left and the refinement request and draft on the right](docs/media/refine.webp)
+
+The **Refine with AI** panel shows the model’s draft on the right. The editor on the left lets you restore details, check names and numbers, and adjust how the text sounds. The English clip above uses that edited script. The Mandarin clip uses a separately written Chinese version of the same announcement.
+
+<details>
+<summary>See the input and playback screens</summary>
+
+| Choose a recording, document, or text | Play the narration or find the WAV |
+| --- | --- |
+| ![OneMind’s input selector and media drop area](docs/media/start.webp) | ![Audio playback with Finder and Share buttons](docs/media/audio.webp) |
+
+</details>
+
+## Build on macOS
+
+Use an Apple Silicon Mac with macOS 14 or later, full Xcode, Git, CMake, and Python 3.11. Allow about 15 GB of free space. At least 16 GB of memory is recommended. With Xcode installed and selected, you can install CMake and Python with `brew install cmake python@3.11`.
 
 ```sh
+git clone https://github.com/Kilbex/OneMind.git
+cd OneMind
 ./build.sh
 ./build.sh models
 open build/Build/Products/Release/OneMind.app
 ```
 
-The first command builds whisper.cpp, installs Python packages and the English spaCy model in `.venv/`, and builds the app. The second downloads about 6 GB of model files from Hugging Face into `Models/`. Setup requires an internet connection.
+You can also [download the source ZIP](https://github.com/Kilbex/OneMind/archive/refs/heads/main.zip), extract it, and start with `./build.sh` in the extracted directory.
 
-Keep the app in the checkout. It uses the scripts, Python environment, models, and Whisper executable alongside the source. To run from Xcode, open `OneMind.xcodeproj` and select the shared **OneMind** scheme. It passes the checkout path through `ONEMIND_PROJECT_ROOT`.
+- `./build.sh` builds whisper.cpp, installs the Python dependencies and English spaCy model in `.venv/`, and compiles the SwiftUI app.
+- `./build.sh models` downloads about 6 GB of model files from Hugging Face into `Models/`. Both setup steps need internet access.
+- Keep the app inside the checkout. To run from Xcode, open `OneMind.xcodeproj` and select the shared **OneMind** scheme. It sets `ONEMIND_PROJECT_ROOT` to the checkout directory.
 
-1. Choose **Text**, paste a short passage, and click **Continue**. You can also open a recording under **Media** or a text-based PDF, plain text, Markdown, or RTF file under **Document**.
-2. Click **Generate Audio Summary**. Review the transcript and summary before sharing the narration.
-3. Edit the summary or use **Refine with AI**, then regenerate the audio. Click **Finder** to locate the WAV file.
+For a first run, choose **Text**, paste the [example note](docs/seed-swap.txt), and click **Continue** → **Generate Audio Summary**. The **Media** tab accepts recordings and videos. **Document** reads text-based PDFs, plain text, Markdown, and RTF.
+
+## How it works
+
+| Stage | Implementation |
+| --- | --- |
+| Input | AVFoundation converts media to 16 kHz mono audio. PDFKit and Foundation read documents. Scanned PDFs need a text layer. |
+| Transcription | [whisper.cpp](https://github.com/ggml-org/whisper.cpp) runs [Whisper large-v3-turbo](https://huggingface.co/ggerganov/whisper.cpp) on media. Documents and pasted text skip this step. |
+| Summarization | [MLX LM](https://github.com/ml-explore/mlx-lm) runs [Qwen2.5-7B-Instruct 4-bit](https://huggingface.co/mlx-community/Qwen2.5-7B-Instruct-4bit) for the first summary and follow-up revisions. |
+| Speech | [Kokoro](https://github.com/hexgrad/kokoro) uses [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) to narrate the script at 24 kHz. The script language determines the voice. |
+
+Start with [ProcessingViewModel.swift](OneMind/ViewModels/ProcessingViewModel.swift) to follow the pipeline. The [Swift services](OneMind/Services/) call the [Python helpers](Scripts/) for model downloads, summarization, and speech. [Extras](Extras/) contains earlier SwiftData and Kokoro experiments outside the app target.
 
 ## Local files and privacy
 
-OneMind processes input locally. The app passes text to its Python helpers through standard input. Model setup and the **Models needed** button contact external download services.
+OneMind processes input on your Mac and passes text to its Python helpers through standard input. Setup and the **Models needed** button contact external download services.
 
-**Outputs remain on disk.** The app writes to `~/OneMind/output/` and reuses the same filenames. A new run can overwrite earlier results, and starting a new session does not erase old files. Copy anything you want to keep and delete sensitive outputs when finished.
+**Outputs remain in `~/OneMind/output/`.** Starting a new session leaves earlier files on disk. A later run can overwrite files with the same names. Copy anything you want to keep and delete sensitive outputs when finished.
 
 | File | Contents |
 | --- | --- |
@@ -37,22 +72,11 @@ OneMind processes input locally. The app passes text to its Python helpers throu
 | `summary.txt` | Initial generated summary, before edits |
 | `final_audio.wav` | Most recently generated narration |
 
-## How it works
-
-| Stage | Implementation |
-| --- | --- |
-| Input | AVFoundation converts media to 16 kHz mono audio. PDFKit and Foundation read documents. Scanned PDFs need a text layer. |
-| Transcription | [whisper.cpp](https://github.com/ggml-org/whisper.cpp) runs [Whisper large-v3-turbo](https://huggingface.co/ggerganov/whisper.cpp) on media inputs. Documents and pasted text skip this step. |
-| Summarization | [MLX LM](https://github.com/ml-explore/mlx-lm) runs [Qwen2.5-7B-Instruct 4-bit](https://huggingface.co/mlx-community/Qwen2.5-7B-Instruct-4bit) for the first summary and follow-up revisions. |
-| Speech | [Kokoro](https://github.com/hexgrad/kokoro) reads the summary with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) and writes 24 kHz audio. |
-
-The SwiftUI views and processing services live in [OneMind/](OneMind/). [Scripts/](Scripts/) contains the model downloader and the two inference helpers. [Extras/](Extras/) preserves earlier SwiftData and Kokoro experiments outside the app target.
-
 ## Troubleshooting
 
 - **Models needed** — Run `./build.sh models` in Terminal to retry an interrupted download and see any errors. The app checks for all three models, even for text input.
 - **Python errors** — Run `./build.sh python` to install the versions in [requirements.txt](requirements.txt). If you moved the checkout, recreate the virtual environment at its new location.
-- **Build only** — Use `./build.sh xcode` to compile the macOS app without downloading models or installing Python packages. Use `./build.sh whisper` to prepare the transcription executable separately.
+- **Build only** — Use `./build.sh xcode` to compile the app without downloading models or installing Python packages. Use `./build.sh whisper` to prepare the transcription executable separately.
 - **Long inputs** — OneMind holds extracted audio in memory and passes the transcript to the model in one request. Split large files into shorter sections if you hit memory or context limits.
 
 ## License

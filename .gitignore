@@ -1,0 +1,55 @@
+# Downloaded dependencies and model weights (keep OneMind/Models/ in Git)
+/Libs/
+/Models/
+/.venv/
+__pycache__/
+*.py[cod]
+*.safetensors
+*.pt
+*.pth
+*.mlpackage/
+*.mlmodelc/
+
+# Build and release artifacts
+/build/
+/dist/
+DerivedData/
+.build/
+*.app/
+*.dSYM/
+*.xcarchive/
+
+# Personal settings and credentials
+.DS_Store
+.vscode/
+.idea/
+xcuserdata/
+*.xcuserstate
+.env
+.env.*
+!.env.example
+*.p12
+*.p8
+*.key
+*.pem
+*.mobileprovision
+*.provisionprofile
+
+# Local input, transcripts and generated audio
+/attachments/
+/output/
+*.aac
+*.aiff
+*.avi
+*.flac
+*.m4a
+*.m4v
+*.mkv
+*.mov
+*.mp3
+*.mp4
+*.ogg
+*.wav
+*.webm
+transcription.txt
+summary.txt
